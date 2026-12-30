@@ -1,6 +1,6 @@
 {
   "name": "une-301549-document-audit",
-  "displayName": "UNE-EN 301 549 Document Audit",
+  "displayName": "UNE-EN 301 549 Document Audit — A11ysaurio",
   "version": "1.0.0",
   "description": "Evaluación, auditoría y remediación de accesibilidad en documentos no web (PDF, Word, presentaciones) conforme a la norma UNE-EN 301 549 (Capítulo 10), WCAG 2.1 AA y PDF/UA, con inspección técnica automática de PDFs.",
   "author": {

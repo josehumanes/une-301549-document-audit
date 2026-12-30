@@ -1,5 +1,7 @@
 # `une-301549-document-audit`
 
+> Parte del proyecto **A11ysaurio** — herramientas prácticas de accesibilidad digital.
+
 Plugin de Antigravity y Agent Skill especializada en la **evaluación, auditoría y remediación de accesibilidad en documentos no web** (PDF, Word, LibreOffice, presentaciones) conforme a la norma **UNE-EN 301 549 (Capítulo 10)**, **WCAG 2.1 AA** y **PDF/UA (ISO 14289)**.
 
 Pensada para consultores de accesibilidad, administraciones públicas, equipos de documentación y desarrolladores que necesitan cumplir con el **RD 1112/2018** y la **Ley Europea de Accesibilidad (EAA)** combinando rigor normativo con inspección técnica real.
