@@ -1,0 +1,20 @@
+{
+  "name": "une-301549-document-audit",
+  "displayName": "UNE-EN 301 549 Document Audit",
+  "version": "1.0.0",
+  "description": "Evaluación, auditoría y remediación de accesibilidad en documentos no web (PDF, Word, presentaciones) conforme a la norma UNE-EN 301 549 (Capítulo 10), WCAG 2.1 AA y PDF/UA, con inspección técnica automática de PDFs.",
+  "author": {
+    "name": "Jose Humanes",
+    "url": "https://github.com/josehumanes"
+  },
+  "homepage": "https://github.com/josehumanes/une-301549-document-audit",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/josehumanes/une-301549-document-audit"
+  },
+  "suggestedPrompts": [
+    "Audita este PDF según la UNE-EN 301 549 (Capítulo 10) y genera un informe de incidencias",
+    "Inspecciona el árbol de etiquetas y metadatos de este PDF para comprobar cumplimiento PDF/UA",
+    "Tengo errores de PAC 2024 en un documento: explícame qué criterio UNE incumplen y cómo corregirlos"
+  ]
+}
