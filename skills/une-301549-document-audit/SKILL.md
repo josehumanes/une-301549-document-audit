@@ -65,7 +65,7 @@ Clasifica cada criterio en uno de estos estados:
 Consulta [remediacion-pdf-ofimatica.md](./references/remediacion-pdf-ofimatica.md) para proponer soluciones accionables adaptadas al formato del usuario:
 - **Si hay archivo origen (Word / LibreOffice / PowerPoint):** pasos concretos de estilos, tablas, textos alternativos y exportación correcta a PDF etiquetado.
 - **Si solo existe el PDF:** correcciones concretas en el árbol de etiquetas (`H1`–`H6`, `Table`/`TH`/`Scope`, `L`/`LI`, `Figure` + `/Alt`, `Link` + `Link-OBJR`, artefactos, orden de lectura, metadatos).
-- Si hay herramientas MCP o scripts de inspección de PDF disponibles en el entorno, utilízalos para verificar etiquetas o propiedades antes de emitir el veredicto.
+- **Integración opcional con MCP `tagged-pdf-school` (PDF Association):** Si el servidor MCP `tagged-pdf-school` está disponible en el entorno, consúltalo (`get_tag`, `get_attribute`, `get_property`, `get_checkpoint`, `search_tags`, `search_attributes`) antes de recomendar remediaciones técnicas complejas en PDF etiquetado, para verificar las reglas oficiales de **PDF/UA** y citar el checkpoint exacto de **Matterhorn Protocol** junto al criterio UNE-EN 301 549. Si no está disponible, apóyate en `references/remediacion-pdf-ofimatica.md`.
 
 ### Paso 5: Generar el informe entregable
 Cuando el usuario solicite un informe formal o cierre de auditoría, utiliza la estructura de [informe-auditoria-une.md](./resources/informe-auditoria-une.md) para entregar:

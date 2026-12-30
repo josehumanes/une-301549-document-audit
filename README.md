@@ -38,6 +38,10 @@ npx skills add josehumanes/une-301549-document-audit
 ### Instalación manual en un proyecto (workspace)
 Copia el repositorio en `.agents/plugins/une-301549-document-audit` en la raíz de tu proyecto.
 
+## Integración recomendada (opcional)
+
+Esta skill detecta y aprovecha automáticamente el servidor MCP **[Tagged PDF School](https://taggedpdfschool.pdfa.org/es)** (`tagged-pdf-school`, de la PDF Association) si lo tienes conectado en tu agente, para consultar al vuelo etiquetas, atributos y checkpoints oficiales de **PDF/UA / Matterhorn Protocol**. Si no lo tienes instalado, funciona igualmente con sus guías locales incluidas.
+
 ## Ejemplos de uso
 
 - *"Audita este PDF según la UNE-EN 301 549 y dame un informe con las incidencias priorizadas."*
