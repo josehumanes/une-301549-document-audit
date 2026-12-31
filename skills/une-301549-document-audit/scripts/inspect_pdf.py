@@ -31,6 +31,50 @@ except ImportError:
     sys.exit(2)
 
 
+FILENAME_ALT_RE = re.compile(
+    r"(\.(png|jpe?g|gif|webp|svg|bmp|tiff?|pdf|eps)\b"
+    r"|^(img|dsc|pxl|vid|screenshot|captura(\s+de\s+pantalla)?)[\s_-]*\d*"
+    r"|^[a-zA-Z]:\\"
+    r"|^https?://)",
+    re.IGNORECASE,
+)
+
+GENERIC_ALTS = {
+    "imagen",
+    "image",
+    "foto",
+    "photo",
+    "picture",
+    "figura",
+    "figure",
+    "gráfico",
+    "grafico",
+    "chart",
+    "icono",
+    "icon",
+    "ilustración",
+    "ilustracion",
+    "diagrama",
+    "diagram",
+    "sin título",
+    "sin titulo",
+    "untitled",
+    "placeholder",
+}
+
+
+def classify_suspicious_alt(alt_text: str) -> str | None:
+    cleaned = re.sub(r"\s+", " ", alt_text).strip()
+    lower = cleaned.lower()
+    if lower in GENERIC_ALTS:
+        return "texto genérico"
+    if re.fullmatch(r"\d+", cleaned):
+        return "solo números"
+    if FILENAME_ALT_RE.search(cleaned):
+        return "nombre de archivo/ruta"
+    return None
+
+
 def resolve(obj: Any) -> Any:
     if isinstance(obj, IndirectObject):
         return obj.get_object()
@@ -109,6 +153,7 @@ def walk_struct_tree(
     tag_counts: Counter[str],
     headings: list[str],
     list_item_counts: list[int],
+    figure_alts: list[str],
     stats: dict[str, int],
     visited: set[tuple[int, int]],
     depth: int = 0,
@@ -126,7 +171,14 @@ def walk_struct_tree(
     if isinstance(node, ArrayObject):
         for item in node:
             walk_struct_tree(
-                item, tag_counts, headings, list_item_counts, stats, visited, depth + 1
+                item,
+                tag_counts,
+                headings,
+                list_item_counts,
+                figure_alts,
+                stats,
+                visited,
+                depth + 1,
             )
         return
 
@@ -160,8 +212,11 @@ def walk_struct_tree(
         if tag == "Figure":
             stats["figures_total"] += 1
             alt = node.get("/Alt")
-            if alt is None or str(alt).strip() == "":
+            alt_str = str(alt).strip() if alt is not None else ""
+            if not alt_str:
                 stats["figures_missing_alt"] += 1
+            else:
+                figure_alts.append(alt_str)
 
         if tag == "Link":
             stats["links_total"] += 1
@@ -191,7 +246,14 @@ def walk_struct_tree(
     kids = node.get("/K")
     if kids is not None:
         walk_struct_tree(
-            kids, tag_counts, headings, list_item_counts, stats, visited, depth + 1
+            kids,
+            tag_counts,
+            headings,
+            list_item_counts,
+            figure_alts,
+            stats,
+            visited,
+            depth + 1,
         )
 
 
@@ -257,6 +319,7 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
     tag_counts: Counter[str] = Counter()
     headings: list[str] = []
     list_item_counts: list[int] = []
+    figure_alts: list[str] = []
     stats = {
         "empty_headings": 0,
         "li_total": 0,
@@ -272,8 +335,27 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
     }
     if has_struct_tree:
         walk_struct_tree(
-            struct_tree, tag_counts, headings, list_item_counts, stats, set()
+            struct_tree,
+            tag_counts,
+            headings,
+            list_item_counts,
+            figure_alts,
+            stats,
+            set(),
         )
+
+    suspicious_alts: list[dict[str, str]] = []
+    for alt_text in figure_alts:
+        reason = classify_suspicious_alt(alt_text)
+        if reason:
+            suspicious_alts.append({"alt": alt_text, "motivo": reason})
+
+    alt_freq = Counter(re.sub(r"\s+", " ", a).strip().lower() for a in figure_alts)
+    repeated_alts = [
+        {"alt": alt_norm, "count": count}
+        for alt_norm, count in alt_freq.items()
+        if count >= 2
+    ]
 
     heading_skips = detect_heading_skips(headings)
     h1_count = sum(1 for h in headings if h == "H1")
@@ -334,6 +416,28 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
                 "une": "10.1.1.1",
                 "severidad": "Alta",
                 "detalle": f"{stats['figures_missing_alt']} de {stats['figures_total']} etiquetas <Figure> carecen de atributo /Alt.",
+            }
+        )
+    if suspicious_alts:
+        samples = ", ".join(
+            f'"{item["alt"]}" ({item["motivo"]})' for item in suspicious_alts[:5]
+        )
+        findings.append(
+            {
+                "une": "10.1.1.1",
+                "severidad": "Media",
+                "detalle": f"{len(suspicious_alts)} etiquetas <Figure> tienen /Alt sospechoso: {samples}.",
+            }
+        )
+    if repeated_alts:
+        samples = ", ".join(
+            f'"{item["alt"]}" (x{item["count"]})' for item in repeated_alts[:5]
+        )
+        findings.append(
+            {
+                "une": "10.1.1.1",
+                "severidad": "Baja",
+                "detalle": f"Textos /Alt repetidos en varias figuras (revisar si describen imágenes distintas): {samples}.",
             }
         )
     if h1_count > 1:
@@ -431,6 +535,8 @@ def inspect_pdf(pdf_path: Path) -> dict[str, Any]:
             "heading_skips": heading_skips,
             "figures_total": stats["figures_total"],
             "figures_missing_alt": stats["figures_missing_alt"],
+            "figures_suspicious_alt": suspicious_alts[:20],
+            "figures_repeated_alt": repeated_alts[:20],
             "tables": tag_counts.get("Table", 0),
             "th_total": stats["th_total"],
             "th_with_scope": stats["th_with_scope"],
@@ -468,7 +574,12 @@ def print_human_report(data: dict[str, Any]) -> None:
     print(f"  - Total de nodos etiquetados: {s['total_tags']}")
     print(f"  - Encabezados (primeros 30): {', '.join(s['headings_sequence']) or 'Ninguno'}")
     print(f"  - Saltos de encabezados: {', '.join(s['heading_skips']) or 'Ninguno'} | Vacíos: {s['empty_headings']}")
-    print(f"  - Figuras (<Figure>): {s['figures_total']} (sin /Alt: {s['figures_missing_alt']})")
+    print(
+        f"  - Figuras (<Figure>): {s['figures_total']} "
+        f"(sin /Alt: {s['figures_missing_alt']}, "
+        f"/Alt sospechoso: {len(s['figures_suspicious_alt'])}, "
+        f"/Alt repetidos: {len(s['figures_repeated_alt'])})"
+    )
     print(f"  - Tablas (<Table>): {s['tables']} | <TH>: {s['th_total']} (con Scope: {s['th_with_scope']})")
     list_detail = ", ".join(f"L#{i+1}:{n}" for i, n in enumerate(s["list_items_per_list"])) or "Ninguna"
     print(f"  - Listas (<L>): {s['lists']} ({list_detail}) | <LI> sin <LBody>: {s['li_without_lbody']}")
